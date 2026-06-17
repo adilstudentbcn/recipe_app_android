@@ -12,7 +12,7 @@ import kotlinx.coroutines.launch
 
 // This defines the 3 states required
 sealed interface RecipeUiState {
-    object Loading : RecipeUiState
+    data object Loading : RecipeUiState
     data class Success(val meals: List<Meal>) : RecipeUiState
     data class Error(val message: String) : RecipeUiState
 }
@@ -46,7 +46,7 @@ class RecipeViewModel : ViewModel() {
 
                 _uiState.value = RecipeUiState.Success(mealList)
             } catch (e: Exception) {
-                _uiState.value = RecipeUiState.Error("Failed to connect to the internet.")
+                _uiState.value = RecipeUiState.Error("error_internet")
             }
         }
     }
@@ -60,12 +60,12 @@ class RecipeViewModel : ViewModel() {
             try {
                 val response = RetrofitClient.apiService.searchMealsByName(query)
                 if (response.meals.isNullOrEmpty()) {
-                    _uiState.value = RecipeUiState.Error("No recipes found for '$query'")
+                    _uiState.value = RecipeUiState.Error("error_no_recipes|$query")
                 } else {
                     _uiState.value = RecipeUiState.Success(response.meals)
                 }
             } catch (e: Exception) {
-                _uiState.value = RecipeUiState.Error("Error searching recipes.")
+                _uiState.value = RecipeUiState.Error("error_searching")
             }
         }
     }

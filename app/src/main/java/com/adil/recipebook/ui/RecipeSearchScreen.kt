@@ -13,9 +13,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.adil.recipebook.R
 import com.adil.recipebook.data.Meal
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -38,8 +40,8 @@ fun RecipeSearchScreen(viewModel: RecipeViewModel, onMealClick: (Meal) -> Unit) 
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            placeholder = { Text("Search for chicken, pasta, etc...") },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search Icon") },
+            placeholder = { Text(stringResource(R.string.search_placeholder)) },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = stringResource(R.string.search_icon_desc)) },
             singleLine = true,
             // Configure the keyboard to show a "Search" button
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -59,7 +61,16 @@ fun RecipeSearchScreen(viewModel: RecipeViewModel, onMealClick: (Meal) -> Unit) 
                     CircularProgressIndicator()
                 }
                 is RecipeUiState.Error -> {
-                    Text(text = state.message, color = MaterialTheme.colorScheme.error)
+                    val errorMessage = when {
+                        state.message == "error_internet" -> stringResource(R.string.error_internet)
+                        state.message.startsWith("error_no_recipes|") -> {
+                            val query = state.message.substringAfter("|")
+                            stringResource(R.string.error_no_recipes, query)
+                        }
+                        state.message == "error_searching" -> stringResource(R.string.error_searching)
+                        else -> state.message
+                    }
+                    Text(text = errorMessage, color = MaterialTheme.colorScheme.error)
                 }
                 is RecipeUiState.Success -> {
                     LazyColumn(
@@ -67,7 +78,7 @@ fun RecipeSearchScreen(viewModel: RecipeViewModel, onMealClick: (Meal) -> Unit) 
                         contentPadding = PaddingValues(16.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        items(state.meals) { meal ->
+                        items(state.meals, key = { it.id }) { meal ->
                             RecipeCard(meal = meal, onClick = { onMealClick(meal) })
                         }
                     }
@@ -100,7 +111,7 @@ fun RecipeCard(meal: Meal, onClick: () -> Unit) {
                     style = MaterialTheme.typography.titleLarge
                 )
                 Text(
-                    text = meal.category ?: "Unknown Category",
+                    text = meal.category ?: stringResource(R.string.unknown_category),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(top = 4.dp)

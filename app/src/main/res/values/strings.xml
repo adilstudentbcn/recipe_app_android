@@ -1,3 +1,16 @@
 <resources>
     <string name="app_name">Recipe Book</string>
+    <string name="recipe_details">Recipe Details</string>
+    <string name="back">Back</string>
+    <string name="error_loading_meal">Error loading meal.</string>
+    <string name="category_label">Category: %1$s</string>
+    <string name="instructions_title">Instructions</string>
+    <string name="no_instructions">No instructions provided.</string>
+    <string name="video_tutorial">Video Tutorial</string>
+    <string name="search_placeholder">Search for chicken, pasta, etc...</string>
+    <string name="search_icon_desc">Search Icon</string>
+    <string name="unknown_category">Unknown Category</string>
+    <string name="error_internet">Failed to connect to the internet.</string>
+    <string name="error_no_recipes">No recipes found for \'%1$s\'</string>
+    <string name="error_searching">Error searching recipes.</string>
 </resources>

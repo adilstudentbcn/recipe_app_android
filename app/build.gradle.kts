@@ -1,17 +1,18 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.android)
 }
 
 android {
     namespace = "com.adil.recipebook"
-    compileSdk = 37
+    compileSdk = 35
 
 
     defaultConfig {
         applicationId = "com.adil.recipebook"
         minSdk = 24
-        targetSdk = 36
+        targetSdk = 35
         versionCode = 1
         versionName = "1.0"
 
@@ -34,11 +35,15 @@ android {
     buildFeatures {
         compose = true
     }
+    kotlinOptions {
+        jvmTarget = "11"
+    }
 }
 
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
@@ -65,4 +70,7 @@ dependencies {
 
     // Navigation (Session 8)
     implementation("androidx.navigation:navigation-compose:2.7.7")
+
+    // Library for YouTube playback
+    implementation("com.pierfrancescosoffritti.androidyoutubeplayer:core:13.0.0")
 }

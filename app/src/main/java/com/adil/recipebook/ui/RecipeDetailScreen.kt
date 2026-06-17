@@ -1,11 +1,5 @@
 package com.adil.recipebook.ui
 
-import android.annotation.SuppressLint
-import android.util.Log
-import android.webkit.WebChromeClient
-import android.webkit.WebSettings
-import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -13,14 +7,23 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.adil.recipebook.R
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil.compose.AsyncImage
-import android.view.ViewGroup
-import android.content.Context
-import java.io.File
+import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.YouTubePlayer
+import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.AbstractYouTubePlayerListener
+import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView
+
+
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -30,17 +33,17 @@ fun RecipeDetailScreen(viewModel: RecipeViewModel, onBackClick: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(meal?.title ?: "Recipe Details") },
+                title = { Text(meal?.title ?: stringResource(R.string.recipe_details)) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 }
             )
         }
     ) { paddingValues ->
         if (meal == null) {
-            Text("Error loading meal.", modifier = Modifier.padding(paddingValues))
+            Text(stringResource(R.string.error_loading_meal), modifier = Modifier.padding(paddingValues))
             return@Scaffold
         }
 
@@ -60,18 +63,21 @@ fun RecipeDetailScreen(viewModel: RecipeViewModel, onBackClick: () -> Unit) {
             )
 
             Column(modifier = Modifier.padding(16.dp)) {
-                Text(text = "Category: ${meal.category}", color = MaterialTheme.colorScheme.primary)
+                Text(
+                    text = stringResource(R.string.category_label, meal.category ?: ""),
+                    color = MaterialTheme.colorScheme.primary
+                )
                 Spacer(modifier = Modifier.height(16.dp))
 
-                Text(text = "Instructions", style = MaterialTheme.typography.titleLarge)
+                Text(text = stringResource(R.string.instructions_title), style = MaterialTheme.typography.titleLarge)
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(text = meal.instructions ?: "No instructions provided.")
+                Text(text = meal.instructions ?: stringResource(R.string.no_instructions))
 
                 Spacer(modifier = Modifier.height(24.dp))
 
                 // --- NEW EMBEDDED YOUTUBE PLAYER ---
                 if (!meal.youtubeUrl.isNullOrBlank()) {
-                    Text(text = "Video Tutorial", style = MaterialTheme.typography.titleLarge)
+                    Text(text = stringResource(R.string.video_tutorial), style = MaterialTheme.typography.titleLarge)
                     Spacer(modifier = Modifier.height(8.dp))
 
                     YoutubeEmbedPlayer(youtubeUrl = meal.youtubeUrl)
@@ -82,52 +88,45 @@ fun RecipeDetailScreen(viewModel: RecipeViewModel, onBackClick: () -> Unit) {
 }
 
 // This custom component turns the standard URL into an embedded video player
+
+
+
 @Composable
 fun YoutubeEmbedPlayer(youtubeUrl: String) {
-    val videoId = when {
-        youtubeUrl.contains("v=") -> youtubeUrl.substringAfter("v=").substringBefore("&")
-        youtubeUrl.contains("youtu.be/") -> youtubeUrl.substringAfter("youtu.be/").substringBefore("?")
-        else -> ""
+    // Extract ID (e.g., v=mTvlmY4vCug -> mTvlmY4vCug)
+    val videoId = youtubeUrl.substringAfter("v=", "").substringBefore("&")
+    if (videoId.isEmpty()) return
+
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    // Create and remember the YouTubePlayerView
+    val playerView = remember {
+        YouTubePlayerView(context).apply {
+            // Add lifecycle observer to manage the player automatically
+            lifecycleOwner.lifecycle.addObserver(this)
+
+            addYouTubePlayerListener(object : AbstractYouTubePlayerListener() {
+                override fun onReady(youTubePlayer: YouTubePlayer) {
+                    youTubePlayer.loadVideo(videoId, 0f)
+                }
+            })
+        }
     }
 
-    if (videoId.isEmpty()) {
-        Text("Invalid YouTube URL", color = MaterialTheme.colorScheme.error)
-        return
+    // Cleanup when the Composable leaves the screen
+    DisposableEffect(lifecycleOwner) {
+        onDispose {
+            playerView.release()
+            lifecycleOwner.lifecycle.removeObserver(playerView)
+        }
     }
 
-    val videoData = """
-        <html>
-        <head>
-            <style>
-                body { margin: 0; padding: 0; width: 100%; height: 100%; }
-                iframe { width: 100%; height: 100%; border: none; }
-            </style>
-        </head>
-        <body>
-            <iframe src="https://www.youtube.com/embed/$videoId" frameborder="0" allowfullscreen></iframe>
-        </body>
-        </html>
-    """.trimIndent()
-
+    // Embed the View into Jetpack Compose
     AndroidView(
         modifier = Modifier
             .fillMaxWidth()
             .height(250.dp),
-        factory = { context ->
-            WebView(context).apply {
-                layoutParams = ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                )
-                settings.apply {
-                    javaScriptEnabled = true
-                    domStorageEnabled = true
-                }
-                webViewClient = WebViewClient()
-                webChromeClient = WebChromeClient()
-
-                loadData(videoData, "text/html", "utf-8")
-            }
-        }
+        factory = { playerView }
     )
 }

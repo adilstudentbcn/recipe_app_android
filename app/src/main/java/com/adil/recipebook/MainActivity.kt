@@ -4,9 +4,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.rememberNavController
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.adil.recipebook.ui.RecipeDetailScreen
 import com.adil.recipebook.ui.RecipeSearchScreen
 import com.adil.recipebook.ui.RecipeViewModel
@@ -20,31 +19,25 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             RecipeBookTheme {
-                // This is the Navigation Engine!
-                val navController = rememberNavController()
+                // Read the selected meal state directly from our ViewModel
+                val currentSelectedMeal = viewModel.selectedMeal
 
-                NavHost(navController = navController, startDestination = "search_screen") {
-
-                    // SCREEN 1: The Search Screen
-                    composable("search_screen") {
-                        RecipeSearchScreen(
-                            viewModel = viewModel,
-                            onMealClick = { clickedMeal ->
-                                viewModel.selectedMeal = clickedMeal // Save the clicked meal
-                                navController.navigate("detail_screen") // Jump to Screen 2
-                            }
-                        )
-                    }
-
-                    // SCREEN 2: The Detail Screen
-                    composable("detail_screen") {
-                        RecipeDetailScreen(
-                            viewModel = viewModel,
-                            onBackClick = {
-                                navController.popBackStack() // Go back to Search
-                            }
-                        )
-                    }
+                if (currentSelectedMeal == null) {
+                    // Show search if no recipe has been selected yet
+                    RecipeSearchScreen(
+                        viewModel = viewModel,
+                        onMealClick = { clickedMeal ->
+                            viewModel.selectedMeal = clickedMeal
+                        }
+                    )
+                } else {
+                    // Swap directly to the detail screen if a recipe is active
+                    RecipeDetailScreen(
+                        viewModel = viewModel,
+                        onBackClick = {
+                            viewModel.selectedMeal = null
+                        }
+                    )
                 }
             }
         }

@@ -1,13 +1,12 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
 }
 
 android {
     namespace = "com.adil.recipebook"
     compileSdk = 35
-
 
     defaultConfig {
         applicationId = "com.adil.recipebook"
@@ -28,15 +27,19 @@ android {
             )
         }
     }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
-    buildFeatures {
-        compose = true
-    }
+
+    // --- FIX: Lock Kotlin to JVM Target 11 so it matches Java ---
     kotlinOptions {
         jvmTarget = "11"
+    }
+
+    buildFeatures {
+        compose = true
     }
 }
 
@@ -57,6 +60,7 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+
     // Retrofit & Moshi for Networking and JSON parsing
     implementation("com.squareup.retrofit2:retrofit:2.9.0")
     implementation("com.squareup.retrofit2:converter-moshi:2.9.0")
@@ -65,11 +69,8 @@ dependencies {
     // Coil for loading recipe images via URL in Compose
     implementation("io.coil-kt:coil-compose:2.6.0")
 
-    // Material Icons (Fixes the red .icons. text)
+    // Material Icons
     implementation("androidx.compose.material:material-icons-extended")
-
-    // Navigation (Session 8)
-    implementation("androidx.navigation:navigation-compose:2.7.7")
 
     // Library for YouTube playback
     implementation("com.pierfrancescosoffritti.androidyoutubeplayer:core:13.0.0")

@@ -1,5 +1,8 @@
 package com.adil.recipebook.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.adil.recipebook.api.RetrofitClient
@@ -10,7 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
-// This defines the 3 states required
+// --- SECTION: UI STATE DEFINITION ---
 sealed interface RecipeUiState {
     data object Loading : RecipeUiState
     data class Success(val meals: List<Meal>) : RecipeUiState
@@ -21,11 +24,13 @@ class RecipeViewModel : ViewModel() {
 
     private val _uiState = MutableStateFlow<RecipeUiState>(RecipeUiState.Success(emptyList()))
     val uiState: StateFlow<RecipeUiState> = _uiState
-    // Remembers which meal the user clicked on to show in the details screen
-    var selectedMeal: Meal? = null
+
+    // --- THE FIX IS HERE ---
+    // By using 'mutableStateOf', Compose will automatically redraw the MainActivity
+    // the exact millisecond this gets updated by your click!
+    var selectedMeal by mutableStateOf<Meal?>(null)
 
     init {
-        // Load some random meals when the app starts
         getRandomMeals()
     }
 
@@ -33,15 +38,10 @@ class RecipeViewModel : ViewModel() {
         viewModelScope.launch {
             _uiState.value = RecipeUiState.Loading
             try {
-                // Fire off 5 separate requests to the API at the exact same time!
                 val deferredMeals = (1..5).map {
                     async { RetrofitClient.apiService.getRandomMeal() }
                 }
-
-                // Wait for all 5 to finish downloading
                 val responses = deferredMeals.awaitAll()
-
-                // Extract the 1 meal from each response and combine them into a single list
                 val mealList = responses.mapNotNull { it.meals?.firstOrNull() }
 
                 _uiState.value = RecipeUiState.Success(mealList)
@@ -51,7 +51,6 @@ class RecipeViewModel : ViewModel() {
         }
     }
 
-    // This is called when the user hits "Search" on their keyboard
     fun searchRecipes(query: String) {
         if (query.isBlank()) return
 
@@ -59,6 +58,7 @@ class RecipeViewModel : ViewModel() {
             _uiState.value = RecipeUiState.Loading
             try {
                 val response = RetrofitClient.apiService.searchMealsByName(query)
+
                 if (response.meals.isNullOrEmpty()) {
                     _uiState.value = RecipeUiState.Error("error_no_recipes|$query")
                 } else {

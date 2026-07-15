@@ -13,61 +13,61 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.adil.recipebook.R
 import com.adil.recipebook.data.Meal
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecipeSearchScreen(viewModel: RecipeViewModel, onMealClick: (Meal) -> Unit) {
-    // Observe the state from the ViewModel
     val uiState by viewModel.uiState.collectAsState()
-
-    // Remember what the user types in the search bar
     var searchQuery by remember { mutableStateOf("") }
-
-    // To hide the keyboard when they hit search (Session 7 topic)
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        // --- THE SEARCH BAR (SESSION 7) ---
+    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+
+        // --- PRO-STYLE SEARCH BAR ---
         OutlinedTextField(
             value = searchQuery,
             onValueChange = { searchQuery = it },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            placeholder = { Text("Search for chicken, pasta, etc...") },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search Icon") },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text("Search for recipes...") },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             singleLine = true,
-            // Configure the keyboard to show a "Search" button
+            // Customizing the border colors to match our Primary Purple
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                focusedLabelColor = MaterialTheme.colorScheme.primary
+            ),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            // What happens when they click the Search button
             keyboardActions = KeyboardActions(
                 onSearch = {
                     viewModel.searchRecipes(searchQuery)
-                    keyboardController?.hide() // Hide keyboard
+                    keyboardController?.hide()
                 }
             )
         )
 
-        // --- THE UI STATE HANDLING ---
-        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // --- UI STATE HANDLING ---
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             when (val state = uiState) {
-                is RecipeUiState.Loading -> {
-                    CircularProgressIndicator()
-                }
+                is RecipeUiState.Loading -> CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+
                 is RecipeUiState.Error -> {
-                    Text(text = state.message, color = MaterialTheme.colorScheme.error)
+                    Text(text = "Oops! Something went wrong.", color = MaterialTheme.colorScheme.error)
                 }
+
                 is RecipeUiState.Success -> {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                        verticalArrangement = Arrangement.spacedBy(16.dp) // Professional breathing room
                     ) {
-                        items(state.meals) { meal ->
+                        items(state.meals, key = { it.id }) { meal ->
                             RecipeCard(meal = meal, onClick = { onMealClick(meal) })
                         }
                     }
@@ -79,31 +79,31 @@ fun RecipeSearchScreen(viewModel: RecipeViewModel, onMealClick: (Meal) -> Unit) 
 
 @Composable
 fun RecipeCard(meal: Meal, onClick: () -> Unit) {
+    // Elevating the card and clipping the shape makes it feel like a premium UI element
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+        shape = MaterialTheme.shapes.large,
+        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column {
-            // Coil image loader fetching the image from the internet
             AsyncImage(
                 model = meal.image,
-                contentDescription = meal.title,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(200.dp),
+                contentDescription = null,
+                modifier = Modifier.fillMaxWidth().height(180.dp),
                 contentScale = ContentScale.Crop
             )
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
                     text = meal.title,
-                    style = MaterialTheme.typography.titleLarge
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = meal.category ?: "Unknown Category",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 4.dp)
+                    text = meal.category ?: "General",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary // Using our Theme color!
                 )
             }
         }
